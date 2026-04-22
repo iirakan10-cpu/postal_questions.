@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ساعي البريد والأسئلة</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Tajawal', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(ellipse at center, #1a5276 0%, #0d2137 100%);
+      padding: 16px;
+    }
+
+    .scene-wrap {
+      width: 100%;
+      max-width: 1100px;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+    }
+
+    .scene-svg { display: block; width: 100%; height: auto; }
+
+    .mailbox-group {
+      cursor: pointer;
+      transition: filter 0.2s;
+    }
+    .mailbox-group:hover  { filter: brightness(1.15) drop-shadow(0 0 8px rgba(255,215,0,0.7)); }
+    .mailbox-group:active { filter: brightness(0.9); }
+
+    /* ===== النافذة المنبثقة للأسئلة ===== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      backdrop-filter: blur(3px);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-card {
+      background: linear-gradient(150deg, #fffef2 0%, #fff8d6 100%);
+      border: 3px solid #F0A500;
+      border-radius: 24px;
+      padding: 50px 55px 45px;
+      max-width: 620px;
+      width: 92%;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 25px 70px rgba(0,0,0,0.35);
+      animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.6) translateY(40px); opacity: 0; }
+      to   { transform: scale(1)   translateY(0);    opacity: 1; }
+n    }
+
+    .modal-icon  { font-size: 52px; margin-bottom: 14px; }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 900;
+      color: #C97A00;
+      margin-bottom: 22px;
+      padding-bottom: 14px;
+      border-bottom: 2px dashed #F0C040;
+    }
+
+    .modal-question {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1a2e44;
+      line-height: 2;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 16px;
+      left: 18px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: #E74C3C;
+      color: white;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s, background 0.2s;
+    }
+    .close-btn:hover { background: #c0392b; transform: scale(1.12) rotate(90deg); }
+
+    /* ===== زر QR العائم ===== */
+    .qr-float-btn {
+      position: fixed;
+      bottom: 28px;
+      left: 28px;
+      background: linear-gradient(135deg, #0D2260, #1a3d8f);
+      color: white;
+      border: 2px solid #FDD835;
+      border-radius: 50px;
+      padding: 12px 20px;
+      font-family: 'Tajawal', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.35);
+      transition: transform 0.2s, box-shadow 0.2s;
+      z-index: 300;
+    }
+    .qr-float-btn:hover {
+      transform: translateY(-3px) scale(1.04);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+    }
+
+    /* ===== نافذة QR Code ===== */
+    .qr-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(4px);
+      z-index: 400;
+      align-items: center;
+      justify-content: center;
+    }
+    .qr-overlay.open { display: flex; }
+
+    .qr-card {
+      background: linear-gradient(160deg, #0D2260 0%, #1a3d8f 100%);
+      border: 2.5px solid #FDD835;
+      border-radius: 24px;
+      padding: 44px 42px 38px;
+      max-width: 540px;
+      width: 94%;
+      position: relative;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+      animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+      text-align: center;
+    }
+
+    .qr-title-icon { font-size: 44px; margin-bottom: 8px; }
+    .qr-title      { color: #FDD835; font-size: 22px; font-weight: 900; margin-bottom: 6px; }
+    .qr-sub        { color: #90CAF9; font-size: 13px; margin-bottom: 22px; }
+
+    .qr-steps {
+      background: rgba(255,255,255,0.07);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 22px;
+      text-align: right;
+    }
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #E3F2FD;
+      font-size: 13.5px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .step:last-child { border-bottom: none; }
+    .step-num {
+      min-width: 26px;
+      height: 26px;
+      background: #FDD835;
+      color: #0D2260;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 13px;
+    }
+
+    .qr-input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      direction: ltr;
+    }
+    .qr-input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid rgba(255,221,52,0.4);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.1);
+      color: white;
+      font-size: 13px;
+      font-family: monospace;
+      outline: none;
+      transition: border 0.2s;
+    }
+    .qr-input::placeholder { color: rgba(255,255,255,0.4); }
+    .qr-input:focus { border-color: #FDD835; }
+
+    .qr-gen-btn {
+      padding: 12px 22px;
+      background: linear-gradient(135deg, #FDD835, #F9A825);
+      color: #0D2260;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Tajawal', sans-serif;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .qr-gen-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 16px rgba(253,216,53,0.4);
+    }
+
+    .qr-result   { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .qr-box      {
+      background: white;
+      padding: 16px;
+      border-radius: 16px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+      display: inline-block;
+    }
+    .qr-box canvas, .qr-box img { display: block !important; }
+    .qr-ready    { color: #A5D6A7; font-size: 15px; font-weight: 700; }
+    .qr-download-btn {
+      padding: 11px 28px;
+      background: linear-gradient(135deg, #2E7D32, #43A047);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Tajawal', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .qr-download-btn:hover { transform: scale(1.05); }
+    .qr-error { color: #EF9A9A; font-size: 14px; font-weight: 600; margin-top: 10px; }
+    .qr-info  { color: #90CAF9; font-size: 13px; margin-top: 10px; padding: 10px; background: rgba(255,255,255,0.05); border-radius: 8px; }
+  </style>
+</head>
+<body>
+
+<div class="scene-wrap">
+<svg class="scene-svg" viewBox="0 0 1100 600" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%"   stop-color="#1565C0"/>
+    <stop offset="100%" stop-color="#90CAF9"/>
+  </linearGradient>
+  <linearGradient id="gGround" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%"   stop-color="#66BB6A"/>
+    <stop offset="100%" stop-color="#2E7D32"/>
+  </linearGradient>
+  <linearGradient id="gRoad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%"   stop-color="#757575"/>
+    <stop offset="100%" stop-color="#424242"/>
+  </linearGradient>
+  <linearGradient id="gSkin" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%"   stop-color="#FFCC99"/>
+    <stop offset="100%" stop-color="#E8956D"/>
+  </linearGradient>
+  <linearGradient id="gUniform" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%"   stop-color="#1E3F8A"/>
+    <stop offset="100%" stop-color="#0D2260"/>
+  </linearGradient>
+  <linearGradient id="gBag" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%"   stop-color="#E53935"/>
+    <stop offset="100%" stop-color="#B71C1C"/>
+  </linearGradient>
+  <linearGradient id="gSchool" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%"   stop-color="#FFF8EE"/>
+    <stop offset="100%" stop-color="#F0E0C0"/>
+  </linearGradient>
+  <linearGradient id="gRoof" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%"   stop-color="#8D3A1A"/>
+    <stop offset="100%" stop-color="#5C1D0A"/>
+  </linearGradient>
+  <radialGradient id="gSun" cx="50%" cy="50%" r="50%">
+    <stop offset="0%"   stop-color="#FFF176"/>
+    <stop offset="100%" stop-color="#FDD835"/>
+  </radialGradient>
+  <filter id="fSh">
+    <feDropShadow dx="2" dy="4" stdDeviation="4" flood-opacity="0.25"/>
+  </filter>
+  <filter id="fShSm">
+    <feDropShadow dx="1" dy="2" stdDeviation="2" flood-opacity="0.2"/>
+  </filter>
+</defs>
+
+<!-- السماء -->
+<rect width="1100" height="600" fill="url(#gSky)"/>
+
+<!-- الشمس -->
+<circle cx="95" cy="85" r="52" fill="url(#gSun)" filter="url(#fSh)"/>
+<circle cx="95" cy="85" r="68" fill="#FDD835" opacity="0.12"/>
+<g stroke="#FDD835" stroke-width="2.5" stroke-linecap="round" opacity="0.6">
+  <line x1="95" y1="23"  x2="95"  y2="12"/>
+  <line x1="133" y1="47" x2="142" y2="38"/>
+  <line x1="150" y1="85" x2="162" y2="85"/>
+  <line x1="133" y1="123" x2="142" y2="132"/>
+  <line x1="57"  y1="47"  x2="48"  y2="38"/>
+  <line x1="40"  y1="85"  x2="28"  y2="85"/>
+</g>
+
+<!-- غيمة 1 -->
+<g opacity="0.92" filter="url(#fShSm)">
+  <ellipse cx="320" cy="72" rx="72" ry="32" fill="white"/>
+  <ellipse cx="360" cy="55" rx="52" ry="30" fill="white"/>
+  <ellipse cx="278" cy="62" rx="46" ry="24" fill="white"/>
+</g>
+<!-- غيمة 2 -->
+<g opacity="0.88" filter="url(#fShSm)">
+  <ellipse cx="780" cy="65" rx="65" ry="28" fill="white"/>
+  <ellipse cx="818" cy="50" rx="48" ry="26" fill="white"/>
+  <ellipse cx="745" cy="57" rx="42" ry="22" fill="white"/>
+</g>
+<!-- غيمة 3 -->
+<g opacity="0.75">
+  <ellipse cx="520" cy="52" rx="50" ry="22" fill="white"/>
+  <ellipse cx="552" cy="40" rx="36" ry="18" fill="white"/>
+</g>
+
+<!-- تلال خلفية -->
+<ellipse cx="180"  cy="390" rx="220" ry="120" fill="#43A047" opacity="0.4"/>
+<ellipse cx="960"  cy="400" rx="180" ry="100" fill="#43A047" opacity="0.38"/>
+
+<!-- الأرضية -->
+<rect x="0" y="380" width="1100" height="220" fill="url(#gGround)"/>
+
+<!-- الطريق -->
+<rect x="440" y="355" width="220" height="245" fill="url(#gRoad)"/>
+<rect x="438" y="355" width="6"  height="245" fill="#BDBDBD"/>
+<rect x="656" y="355" width="6"  height="245" fill="#BDBDBD"/>
+<rect x="547" y="375" width="10" height="55" fill="#FDD835" rx="3" opacity="0.9"/>
+<rect x="547" y="448" width="10" height="55" fill="#FDD835" rx="3" opacity="0.9"/>
+<rect x="547" y="521" width="10" height="55" fill="#FDD835" rx="3" opacity="0.9"/>
+
+<!-- ════════════ مبنى المدرسة ════════════ -->
+<g filter="url(#fSh)">
+  <rect x="755" y="230" width="305" height="195" fill="url(#gSchool)" stroke="#C4A26A" stroke-width="2"/>
+  <rect x="755" y="230" width="305" height="14"  fill="#C4A26A"/>
+  <line x1="755" y1="317" x2="1060" y2="317" stroke="#C4A26A" stroke-width="1.5" stroke-dasharray="8,4"/>
+  <polygon points="745,233 908,145 1071,233" fill="url(#gRoof)"/>
+  <line x1="745" y1="233" x2="1071" y2="233" stroke="#5C1D0A" stroke-width="3"/>
+  <rect x="755" y="225" width="305" height="12" fill="#A0522D" opacity="0.4"/>
+
+  <!-- نوافذ الطابق الأول -->
+  <g fill="#B3E5FC" stroke="#78909C" stroke-width="1.5">
+    <rect x="770"  y="248" width="42" height="48" rx="4"/>
+    <rect x="828"  y="248" width="42" height="48" rx="4"/>
+    <rect x="886"  y="248" width="42" height="48" rx="4"/>
+    <rect x="944"  y="248" width="42" height="48" rx="4"/>
+    <rect x="1002" y="248" width="42" height="48" rx="4"/>
+  </g>
+  <g stroke="#78909C" stroke-width="1">
+    <line x1="791"  y1="248" x2="791"  y2="296"/> <line x1="770"  y1="272" x2="812"  y2="272"/>
+    <line x1="849"  y1="248" x2="849"  y2="296"/> <line x1="828"  y1="272" x2="870"  y2="272"/>
+    <line x1="907"  y1="248" x2="907"  y2="296"/> <line x1="886"  y1="272" x2="928"  y2="272"/>
+    <line x1="965"  y1="248" x2="965"  y2="296"/> <line x1="944"  y1="272" x2="986"  y2="272"/>
+    <line x1="1023" y1="248" x2="1023" y2="296"/> <line x1="1002" y1="272" x2="1044" y2="272"/>
+  </g>
+
+  <!-- نوافذ الطابق الثاني -->
+  <g fill="#B3E5FC" stroke="#78909C" stroke-width="1.5">
+    <rect x="770"  y="328" width="42" height="48" rx="4"/>
+    <rect x="828"  y="328" width="42" height="48" rx="4"/>
+    <rect x="944"  y="328" width="42" height="48" rx="4"/>
+    <rect x="1002" y="328" width="42" height="48" rx="4"/>
+  </g>
+  <g stroke="#78909C" stroke-width="1">
+    <line x1="791"  y1="328" x2="791"  y2="376"/> <line x1="770"  y1="352" x2="812"  y2="352"/>
+    <line x1="849"  y1="328" x2="849"  y2="376"/> <line x1="828"  y1="352" x2="870"  y2="352"/>
+    <line x1="965"  y1="328" x2="965"  y2="376"/> <line x1="944"  y1="352" x2="986"  y2="352"/>
+    <line x1="1023" y1="328" x2="1023" y2="376"/> <line x1="1002" y1="352" x2="1044" y2="352"/>
+  </g>
+
+  <!-- الباب -->
+  <rect x="872" y="335" width="64" height="90" fill="#6D4C41" rx="4 4 0 0"/>
+  <rect x="872" y="335" width="64" height="12" fill="#4E342E" rx="4 4 0 0"/>
+  <rect x="876" y="350" width="26" height="40" fill="#8D6E63" rx="2"/>
+  <rect x="906" y="350" width="26" height="40" fill="#8D6E63" rx="2"/>
+  <circle cx="902" cy="372" r="4" fill="#FDD835"/>
+  <circle cx="912" cy="372" r="4" fill="#FDD835"/>
+  <rect x="860" y="420" width="88" height="7"  fill="#C4A26A" rx="2"/>
+  <rect x="854" y="427" width="100" height="5" fill="#A0826A" rx="2"/>
+
+  <!-- لافتة المدرسة -->
+  <rect x="798" y="152" width="222" height="58" fill="#0D2260" rx="10" stroke="#FDD835" stroke-width="2.5"/>
+  <text x="909" y="176" text-anchor="middle" fill="white"   font-family="Tajawal,sans-serif" font-size="16" font-weight="900">ثانوية أبي شعيب</text>
+  <text x="909" y="198" text-anchor="middle" fill="#90CAF9" font-family="Tajawal,sans-serif" font-size="10">Abu Shu'aib Secondary School</text>
+
+  <!-- العلم -->
+  <rect x="904" y="108" width="5" height="42" fill="#6D4C41"/>
+  <polygon points="909,110 909,130 932,120" fill="#006400"/>
+</g>
+
+<!-- أشجار -->
+<rect x="1062" y="360" width="14" height="65" fill="#5D4037" rx="5"/>
+<ellipse cx="1069" cy="352" rx="30" ry="38" fill="#2E7D32"/>
+<ellipse cx="1069" cy="338" rx="22" ry="26" fill="#43A047"/>
+
+<rect x="738" y="362" width="14" height="63" fill="#5D4037" rx="5"/>
+<ellipse cx="745" cy="354" rx="28" ry="36" fill="#2E7D32"/>
+<ellipse cx="745" cy="340" rx="20" ry="24" fill="#43A047"/>
+
+<rect x="120" y="368" width="14" height="57" fill="#5D4037" rx="5"/>
+<ellipse cx="127" cy="360" rx="30" ry="38" fill="#2E7D32"/>
+<ellipse cx="127" cy="346" rx="22" ry="26" fill="#43A047"/>
+
+<rect x="248" y="374" width="12" height="50" fill="#5D4037" rx="4"/>
+<ellipse cx="254" cy="366" rx="26" ry="33" fill="#2E7D32"/>
+<ellipse cx="254" cy="354" rx="18" ry="22" fill="#43A047"/>
+
+<!-- ════════════════════════════════════════
+     ساعي البريد الاحترافي (SVG تفصيلي)
+════════════════════════════════════════ -->
+<g filter="url(#fSh)" transform="translate(490,210)">
+
+  <!-- الظل -->
+  <ellipse cx="46" cy="172" rx="40" ry="9" fill="rgba(0,0,0,0.18)"/>
+
+  <!-- == الأحذية == -->
+  <rect x="13" y="155" width="22" height="13" fill="#212121" rx="3 3 0 0"/>
+  <ellipse cx="18" cy="168" rx="14" ry="7" fill="#1A1A1A"/>
+  <rect x="57" y="155" width="22" height="13" fill="#212121" rx="3 3 0 0"/>
+  <ellipse cx="72" cy="168" rx="14" ry="7" fill="#1A1A1A"/>
+  <ellipse cx="14" cy="165" rx="4" ry="2" fill="white" opacity="0.18"/>
+  <ellipse cx="58" cy="165" rx="4" ry="2" fill="white" opacity="0.18"/>
+
+  <!-- == الساقان == -->
+  <rect x="17" y="118" width="20" height="42" fill="#0D2260" rx="5"/>
+  <rect x="55" y="118" width="20" height="42" fill="#0D2260" rx="5"/>
+
+  <!-- == البنطال == -->
+  <rect x="12" y="103" width="68" height="22" fill="#1a3d8f" rx="5"/>
+  <line x1="46" y1="105" x2="46" y2="125" stroke="#0D2260" stroke-width="1.5"/>
+
+  <!-- == الحزام == -->
+  <rect x="11" y="98"  width="70" height="10" fill="#795548" rx="3"/>
+  <rect x="37" y="97"  width="18" height="12" fill="#FDD835" rx="3"/>
+  <rect x="40" y="100" width="12" height="6"  fill="#F9A825" rx="2"/>
+  <circle cx="46" cy="103" r="2" fill="#E65100"/>
+
+  <!-- == جسم القميص == -->
+  <rect x="17" y="52" width="58" height="52" fill="url(#gUniform)" rx="10"/>
+
+  <!-- == الكتفان == -->
+  <rect x="5"  y="56" width="15" height="10" fill="#1a3d8f" rx="5"/>
+  <rect x="72" y="56" width="15" height="10" fill="#1a3d8f" rx="5"/>
+  <rect x="5"  y="55" width="15" height="4"  fill="#FDD835" rx="2" opacity="0.8"/>
+  <rect x="72" y="55" width="15" height="4"  fill="#FDD835" rx="2" opacity="0.8"/>
+
+  <!-- == الياقة == -->
+  <polygon points="46,52 36,64 46,69" fill="white"/>
+  <polygon points="46,52 56,64 46,69" fill="white"/>
+  <line x1="46" y1="69" x2="46" y2="97" stroke="#FDD835" stroke-width="1.2" opacity="0.8"/>
+
+  <!-- أزرار -->
+  <circle cx="46" cy="75" r="2.2" fill="#FDD835"/>
+  <circle cx="46" cy="84" r="2.2" fill="#FDD835"/>
+
+  <!-- شارة الموظف -->
+  <rect x="20" y="59" width="22" height="15" fill="#FDD835" rx="3"/>
+  <rect x="21" y="60" width="20" height="7"  fill="#E53935"/>
+  <text x="31" y="66"  text-anchor="middle" fill="white"  font-family="Tajawal,sans-serif" font-size="5.5" font-weight="700">بريد</text>
+  <text x="31" y="73"  text-anchor="middle" fill="#0D2260" font-family="Tajawal,sans-serif" font-size="4.5">MAIL</text>
+
+  <!-- == الذراع اليسرى == -->
+  <rect x="1"  y="57" width="17" height="44" fill="url(#gUniform)" rx="8"/>
+  <ellipse cx="9" cy="103" rx="9" ry="11" fill="url(#gSkin)"/>
+  <ellipse cx="5"  cy="113" rx="3" ry="4.5" fill="url(#gSkin)"/>
+  <ellipse cx="9"  cy="115" rx="3" ry="5"   fill="url(#gSkin)"/>
+  <ellipse cx="13" cy="114" rx="3" ry="4.5" fill="url(#gSkin)"/>
+
+  <!-- == الذراع اليمنى == -->
+  <rect x="74" y="57" width="17" height="44" fill="url(#gUniform)" rx="8"/>
+  <ellipse cx="82" cy="103" rx="9" ry="11" fill="url(#gSkin)"/>
+
+  <!-- == حقيبة البريد == -->
+  <rect x="90" y="60" width="58" height="68" fill="url(#gBag)" rx="12" stroke="#8B0000" stroke-width="2"/>
+  <path d="M90,60 Q119,50 148,60 L148,80 Q119,70 90,80 Z" fill="#C62828"/>
+  <rect x="109" y="74" width="20" height="10" fill="#FDD835" rx="3"/>
+  <circle cx="119" cy="79" r="4" fill="#F9A825"/>
+  <!-- رسائل تطل -->
+  <rect x="96"  y="57" width="15" height="12" fill="white" stroke="#EEE" stroke-width="0.5" rx="1"/>
+  <rect x="114" y="55" width="13" height="12" fill="#FFFDE7" stroke="#EEE" stroke-width="0.5" rx="1"/>
+  <rect x="130" y="58" width="12" height="10" fill="white" stroke="#EEE" stroke-width="0.5" rx="1"/>
+  <!-- خطوط الرسائل -->
+  <line x1="98"  y1="61" x2="109" y2="61" stroke="#90CAF9" stroke-width="1"/>
+  <line x1="98"  y1="64" x2="109" y2="64" stroke="#90CAF9" stroke-width="1"/>
+  <!-- شريط الحقيبة -->
+  <path d="M90,74 Q65,54 17,60" stroke="#5D4037" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M90,74 Q65,54 17,60" stroke="#795548" stroke-width="3" fill="none" stroke-linecap="round"/>
+
+  <!-- == الرقبة == -->
+  <rect x="38" y="40" width="16" height="18" fill="url(#gSkin)" rx="6"/>
+
+  <!-- == الرأس == -->
+  <ellipse cx="46" cy="28" rx="25" ry="27" fill="url(#gSkin)" stroke="#D4956A" stroke-width="1.5"/>
+
+  <!-- الأذنان -->
+  <ellipse cx="21" cy="28" rx="5" ry="7"   fill="url(#gSkin)" stroke="#D4956A" stroke-width="1"/>
+  <ellipse cx="71" cy="28" rx="5" ry="7"   fill="url(#gSkin)" stroke="#D4956A" stroke-width="1"/>
+  <ellipse cx="21" cy="28" rx="2.5" ry="4" fill="#E8956D"/>
+  <ellipse cx="71" cy="28" rx="2.5" ry="4" fill="#E8956D"/>
+
+  <!-- الشعر -->
+  <path d="M21,20 Q21,2 46,1 Q71,2 71,20 Q64,10 46,10 Q28,10 21,20" fill="#3E2723"/>
+
+  <!-- الحواجب -->
+  <path d="M28,19 Q34,16 40,19" stroke="#3E2723" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M52,19 Q58,16 64,19" stroke="#3E2723" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+
+  <!-- == العينان == -->
+  <ellipse cx="35" cy="26" rx="6"   ry="7"   fill="white" stroke="#D4956A" stroke-width="0.5"/>
+  <ellipse cx="57" cy="26" rx="6"   ry="7"   fill="white" stroke="#D4956A" stroke-width="0.5"/>
+  <circle  cx="36" cy="27" r="4"   fill="#5D4037"/>
+  <circle  cx="58" cy="27" r="4"   fill="#5D4037"/>
+  <circle  cx="37" cy="27" r="2.5" fill="#1A1A1A"/>
+  <circle  cx="59" cy="27" r="2.5" fill="#1A1A1A"/>
+  <circle  cx="38" cy="25" r="1.2" fill="white"/>
+  <circle  cx="60" cy="25" r="1.2" fill="white"/>
+
+  <!-- == الأنف == -->
+  <ellipse cx="46" cy="33" rx="3.5" ry="3" fill="#D4956A"/>
+  <circle  cx="44" cy="34" r="1.2" fill="#C07850" opacity="0.55"/>
+  <circle  cx="48" cy="34" r="1.2" fill="#C07850" opacity="0.55"/>
+
+  <!-- == الفم == -->
+  <path d="M34,41 Q46,49 58,41" stroke="#C07850" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <!-- الشارب -->
+  <path d="M37,38 Q46,40 55,38" stroke="#3E2723" stroke-width="2" fill="none" stroke-linecap="round"/>
+
+  <!-- == القبعة الرسمية == -->
+  <ellipse cx="46" cy="5"   rx="30" ry="7"  fill="#1a3d8f"/>
+  <rect x="22" y="-14" width="48" height="22" fill="#1a3d8f" rx="6"/>
+  <rect x="22" y="3"   width="48" height="5"  fill="#0D2260"/>
+  <rect x="31" y="-12" width="30" height="14" fill="#FDD835" rx="3"/>
+  <text x="46" y="-2" text-anchor="middle" fill="#0D2260" font-family="Tajawal,sans-serif" font-size="7" font-weight="900">بريد</text>
+</g>
+
+<!-- ════════════════════════════════════
+     صناديق البريد - الشكل الصحيح
+════════════════════════════════════ -->
+
+<!-- صندوق البريد 1 (يمين الطريق) -->
+<g class="mailbox-group" onclick="openQuestion(0)">
+  <rect x="213" y="402" width="14" height="88" fill="#5D4037" rx="5"/>
+  <rect x="215" y="402" width="4"  height="88" fill="#795548" rx="2"/>
+  <rect x="206" y="486" width="28" height="8"  fill="#4E342E" rx="3"/>
+  <!-- جسم الصندوق الأفقي -->
+  <rect x="155" y="354" width="102" height="58" fill="#E53935" rx="10" stroke="#B71C1C" stroke-width="2.5"/>
+  <ellipse cx="206" cy="354" rx="51" ry="12" fill="#EF5350"/>
+  <ellipse cx="206" cy="354" rx="44" ry="9"  fill="#E53935"/>
+  <!-- جانب ظل -->
+  <rect x="245" y="358" width="12" height="50" fill="#C62828" rx="0 5 5 0" opacity="0.45"/>
+  <!-- فتحة البريد -->
+  <rect x="147" y="375" width="14" height="8" fill="#1A1A1A" rx="2"/>
+  <rect x="147" y="375" width="14" height="3" fill="#333"    rx="2"/>
+  <!-- خط الزخرفة -->
+  <rect x="155" y="360" width="102" height="4" fill="#B71C1C" rx="2"/>
+  <!-- رقم الصندوق -->
+  <circle cx="206" cy="385" r="16" fill="#FDD835" stroke="#F9A825" stroke-width="2"/>
+  <text x="206" y="391" text-anchor="middle" fill="#C62828" font-family="Tajawal,sans-serif" font-size="16" font-weight="900">١</text>
+  <!-- علم صغير -->
+  <rect x="253" y="347" width="4"  height="22" fill="#795548"/>
+  <polygon points="257,348 257,362 274,355" fill="#E53935"/>
+</g>
+
+<!-- صندوق البريد 2 (يسار الطريق) -->
+<g class="mailbox-group" onclick="openQuestion(1)">
+  <rect x="673" y="402" width="14" height="88" fill="#5D4037" rx="5"/>
+  <rect x="675" y="402" width="4"  height="88" fill="#795548" rx="2"/>
+  <rect x="666" y="486" width="28" height="8"  fill="#4E342E" rx="3"/>
+  <rect x="615" y="354" width="102" height="58" fill="#E53935" rx="10" stroke="#B71C1C" stroke-width="2.5"/>
+  <ellipse cx="666" cy="354" rx="51" ry="12" fill="#EF5350"/>
+  <ellipse cx="666" cy="354" rx="44" ry="9"  fill="#E53935"/>
+  <rect x="705" y="358" width="12" height="50" fill="#C62828" rx="0 5 5 0" opacity="0.45"/>
+  <rect x="607" y="375" width="14" height="8" fill="#1A1A1A" rx="2"/>
+  <rect x="607" y="375" width="14" height="3" fill="#333"    rx="2"/>
+  <rect x="615" y="360" width="102" height="4" fill="#B71C1C" rx="2"/>
+  <circle cx="666" cy="385" r="16" fill="#FDD835" stroke="#F9A825" stroke-width="2"/>
+  <text x="666" y="391" text-anchor="middle" fill="#C62828" font-family="Tajawal,sans-serif" font-size="16" font-weight="900">٢</text>
+  <rect x="713" y="347" width="4"  height="22" fill="#795548"/>
+  <polygon points="717,348 717,362 734,355" fill="#E53935"/>
+</g>
+
+<!-- صندوق البريد 3 (يسار) -->
+<g class="mailbox-group" onclick="openQuestion(2)">
+  <rect x="358" y="402" width="14" height="88" fill="#5D4037" rx="5"/>
+  <rect x="360" y="402" width="4"  height="88" fill="#795548" rx="2"/>
+  <rect x="351" y="486" width="28" height="8"  fill="#4E342E" rx="3"/>
+  <rect x="300" y="354" width="102" height="58" fill="#E53935" rx="10" stroke="#B71C1C" stroke-width="2.5"/>
+  <ellipse cx="351" cy="354" rx="51" ry="12" fill="#EF5350"/>
+  <ellipse cx="351" cy="354" rx="44" ry="9"  fill="#E53935"/>
+  <rect x="390" y="358" width="12" height="50" fill="#C62828" rx="0 5 5 0" opacity="0.45"/>
+  <rect x="292" y="375" width="14" height="8" fill="#1A1A1A" rx="2"/>
+  <rect x="292" y="375" width="14" height="3" fill="#333"    rx="2"/>
+  <rect x="300" y="360" width="102" height="4" fill="#B71C1C" rx="2"/>
+  <circle cx="351" cy="385" r="16" fill="#FDD835" stroke="#F9A825" stroke-width="2"/>
+  <text x="351" y="391" text-anchor="middle" fill="#C62828" font-family="Tajawal,sans-serif" font-size="16" font-weight="900">٣</text>
+  <rect x="398" y="347" width="4"  height="22" fill="#795548"/>
+  <polygon points="402,348 402,362 419,355" fill="#E53935"/>
+</g>
+
+<!-- رسائل متناثرة -->
+<g transform="rotate(-18,155,490)" opacity="0.65">
+  <rect x="138" y="476" width="38" height="30" fill="white" stroke="#DDD" stroke-width="1" rx="2"/>
+  <polygon points="138,476 157,492 176,476" fill="#F5F5F5" stroke="#DDD" stroke-width="0.5"/>
+</g>
+<g transform="rotate(12,700,505)" opacity="0.60">
+  <rect x="683" y="492" width="34" height="27" fill="#FFFDE7" stroke="#DDD" stroke-width="1" rx="2"/>
+  <polygon points="683,492 700,505 717,492" fill="#FFF9C4" stroke="#DDD" stroke-width="0.5"/>
+</g>
+<g transform="rotate(-8,380,520)" opacity="0.55">
+  <rect x="364" y="510" width="32" height="25" fill="white" stroke="#DDD" stroke-width="1" rx="2"/>
+  <polygon points="364,510 380,522 396,510" fill="#F5F5F5" stroke="#DDD" stroke-width="0.5"/>
+</g>
+
+<!-- ════════════ شريط العنوان ════════════ -->
+<rect x="280" y="14" width="540" height="64" fill="#0D2260" rx="32" stroke="#FDD835" stroke-width="2.5" filter="url(#fSh)"/>
+<circle cx="310" cy="46" r="22" fill="#E53935" opacity="0.9"/>
+<text x="310" y="52" text-anchor="middle" font-size="20">📮</text>
+<text x="562" y="40" text-anchor="middle" fill="white"   font-family="Tajawal,sans-serif" font-size="20" font-weight="900">ساعي البريد والأسئلة</text>
+<text x="562" y="65" text-anchor="middle" fill="#90CAF9" font-family="Tajawal,sans-serif" font-size="12">اضغط على أي صندوق بريد لاستعراض السؤال</text>
+
+</svg>
+</div>
+
+<!-- ════════════ النافذة المنبثقة للأسئلة ════════════ -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-card">
+    <button class="close-btn" onclick="closeQuestion()">✕</button>
+    <div class="modal-icon">📬</div>
+    <div class="modal-title"    id="modalTitle"></div>
+    <div class="modal-question" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- ════════════ زر QR Code ════════════ -->
+<button class="qr-float-btn" onclick="openQR()" title="توليد QR Code">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2">
+    <rect x="3"  y="3"  width="7" height="7" rx="1"/>
+    <rect x="14" y="3"  width="7" height="7" rx="1"/>
+    <rect x="3"  y="14" width="7" height="7" rx="1"/>
+    <rect x="5"  y="5"  width="3" height="3" fill="white" stroke="none"/>
+    <rect x="16" y="5"  width="3" height="3" fill="white" stroke="none"/>
+    <rect x="5"  y="16" width="3" height="3" fill="white" stroke="none"/>
+    <line x1="14" y1="14" x2="14" y2="14" stroke="white" stroke-width="3" stroke-linecap="round"/>
+    <line x1="17" y1="14" x2="21" y2="14" stroke="white" stroke-width="2"/>
+    <line x1="14" y1="17" x2="14" y2="21" stroke="white" stroke-width="2"/>
+    <line x1="17" y1="17" x2="21" y2="17" stroke="white" stroke-width="2"/>
+    <line x1="21" y1="17" x2="21" y2="21" stroke="white" stroke-width="2"/>
+    <line x1="17" y1="21" x2="21" y2="21" stroke="white" stroke-width="2"/>
+  </svg>
+  <span>QR Code</span>
+</button>
+
+<!-- ════════════ نافذة QR Code ════════════ -->
+<div class="qr-overlay" id="qrModal">
+  <div class="qr-card">
+    <button class="close-btn" onclick="closeQR()" style="top:14px;left:16px;">✕</button>
+    <div class="qr-header">
+      <div class="qr-title-icon">📱</div>
+      <h2 class="qr-title">توليد QR Code</h2>
+      <p class="qr-sub">أدخل رابط الصفحة بعد رفعها على الإنترنت</p>
+    </div>
+
+    <div class="qr-steps">
+      <div class="step"><span class="step-num">1</span> ارفع ملف HTML على <strong>Netlify</strong> أو <strong>GitHub Pages</strong></div>
+      <div class="step"><span class="step-num">2</span> انسخ الرابط العام وضعه أدناه</div>
+      <div class="step"><span class="step-num">3</span> اضغط «توليد» وحمّل الباركود</div>
+    </div>
+
+    <div class="qr-input-row">
+      <input type="text" id="urlInput" placeholder="https://yoursite.netlify.app/postal_questions.html" class="qr-input"/>
+      <button class="qr-gen-btn" onclick="generateQR()">توليد ⚡</button>
+    </div>
+
+    <div id="qrResult" class="qr-result" style="display:none;">
+      <div id="qrCode" class="qr-box"></div>
+      <p class="qr-ready">✅ الباركود جاهز!</p>
+      <button class="qr-download-btn" onclick="downloadQR()">⬇️ تحميل الباركود</button>
+    </div>
+
+    <div id="qrError" class="qr-error" style="display:none;">⚠️ الرجاء إدخال رابط صحيح يبدأ بـ https://</div>
+    <div id="qrInfo" class="qr-info" style="display:none;"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+  // ==================== الأسئلة ====================
+  const questions = [
+    {
+      title:   "السؤال الأول",
+      content: "عدد ثلاث من المهارات الأساسية لنجاح الموظف في عمله، وأذكر دور كل من هذه المهارات في نجاح الموظف."
+    },
+    {
+      title:   "السؤال الثاني",
+      content: "اكتب خمس من وظائف المستقبل."
+    },
+    {
+      title:   "السؤال الثالث",
+      content: "بأسلوبك الإنشائي، دوّن مفهومك عن وظائف المستقبل."
+    }
+  ];
+
+  const modal = document.getElementById('modal');
+
+  function openQuestion(index) {
+    document.getElementById('modalTitle').textContent = questions[index].title;
+    document.getElementById('modalBody').textContent  = questions[index].content;
+    modal.classList.add('open');
+  }
+
+  function closeQuestion() {
+    modal.classList.remove('open');
+  }
+
+  modal.addEventListener('click', e => { if (e.target === modal) closeQuestion(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeQuestion(); });
+
+  // ==================== QR Code ====================
+  const qrModal = document.getElementById('qrModal');
+  const urlInput = document.getElementById('urlInput');
+  let qrInstance = null;
+
+  function openQR() {
+    qrModal.classList.add('open');
+    // تعبئة الرابط الحالي تلقائياً
+    const currentUrl = window.location.href;
+    if (currentUrl.startsWith('http')) {
+      urlInput.value = currentUrl;
+      document.getElementById('qrInfo').style.display = 'none';
+    } else {
+      urlInput.value = '';
+      const info = document.getElementById('qrInfo');
+      info.textContent = '💡 أنت تفتح الملف محلياً. ارفع الملف على الإنترنت (Netlify/GitHub) ثم ضع الرابط هنا.';
+      info.style.display = 'block';
+    }
+  }
+
+  function closeQR() {
+    qrModal.classList.remove('open');
+    // إخفاء النتائج بعد الإغلاق
+    setTimeout(() => {
+      document.getElementById('qrResult').style.display = 'none';
+      document.getElementById('qrError').style.display = 'none';
+      document.getElementById('qrInfo').style.display = 'none';
+    }, 300);
+  }
+
+  qrModal.addEventListener('click', e => { if (e.target === qrModal) closeQR(); });
+
+  function generateQR() {
+    const url = urlInput.value.trim();
+    const result = document.getElementById('qrResult');
+    const error  = document.getElementById('qrError');
+    const info   = document.getElementById('qrInfo');
+    const box    = document.getElementById('qrCode');
+
+    error.style.display  = 'none';
+    result.style.display = 'none';
+    info.style.display   = 'none';
+
+    if (!url || (!url.startsWith('http://') && !url.startsWith('https://'))) {
+      error.textContent = '⚠️ الرجاء إدخال رابط صحيح يبدأ بـ http:// أو https://';
+      error.style.display = 'block';
+      return;
+    }
+
+    // مسح QR السابق
+    box.innerHTML = '';
+    if (qrInstance) { qrInstance.clear(); qrInstance = null; }
+
+    try {
+      qrInstance = new QRCode(box, {
+        text:          url,
+        width:         200,
+        height:        200,
+        colorDark:     '#0D2260',
+        colorLight:    '#ffffff',
+        correctLevel:  QRCode.CorrectLevel.H
+      });
+
+      result.style.display = 'flex';
+    } catch (e) {
+      error.textContent = '❌ حدث خطأ في توليد الباركود: ' + e.message;
+      error.style.display = 'block';
+    }
+  }
+
+  function downloadQR() {
+    const canvas = document.querySelector('#qrCode canvas');
+    const img    = document.querySelector('#qrCode img');
+    
+    let dataUrl = '';
+    if (canvas) {
+      dataUrl = canvas.toDataURL('image/png');
+    } else if (img) {
+      dataUrl = img.src;
+    } else {
+      alert('الباركود غير جاهز بعد!');
+      return;
+    }
+
+    const link = document.createElement('a');
+    link.download = 'qrcode-postal.png';
+    link.href = dataUrl;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+</script>
+</body>
+</html>
